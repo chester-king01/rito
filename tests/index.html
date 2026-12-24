@@ -89,7 +89,21 @@ const both = (n, a, b, pick, want) => { eq(n, pick(R.merge(a, b)), want); eq(n +
   at(T(D1, 9, 55), () => R.put(s, "tasks", { title: "Shoshilinch", date: D1, start: "10:00" }));
   eq("kech yozilgan ish boshlanishida eslatiladi", [names(T(D1, 9, 49), T(D1, 9, 58), 10), names(T(D1, 9, 59), T(D1, 10, 0), 10)], [[], ["Shoshilinch"]]); }
 
+// Kirish
+const bad = (v) => { const e = R.signupError(Object.assign({ ism: "Ali", jins: "erkak", parol: "", parol2: "", rozi: true }, v)); return e && e[0]; };
+eq("kirish: parolsiz bo'ladi", bad({}), null);
+eq("kirish: ism kerak", bad({ ism: "" }), "ism");
+eq("kirish: jins kerak", [bad({ jins: "" }), bad({ jins: "x" }), bad({ jins: "ayol" })], ["jins", "jins", null]);
+eq("kirish: rozilik kerak", bad({ rozi: false }), "rozi");
+eq("kirish: qisqa parol", bad({ parol: "12345", parol2: "12345" }), "parol");
+eq("kirish: parollar farqi", [bad({ parol: "123456", parol2: "123457" }), bad({ parol: "123456" }), bad({ parol2: "123456" })], ["parol2", "parol2", "parol"]);
+eq("kirish: to'g'ri parol", bad({ parol: "123456", parol2: "123456" }), null);
+(async () => {
+const P = await R.passNew("o'rik77", 1000), Q = await R.passNew("o'rik77", 1000);
+eq("parol tekshiruvi", [await R.passOk("o'rik77", P), await R.passOk("o'rik78", P), await R.passOk("", P), await R.passOk("x", undefined)], [true, false, false, false]);
+eq("parol ochiq saqlanmaydi, izi har safar boshqa", [JSON.stringify(P).includes("rik77"), P.iz === Q.iz], [false, false]);
 const fail = res.filter((r) => !r[0]).length;
 sum.textContent = fail ? fail + " ta xato, jami " + res.length : "Hammasi o'tdi: " + res.length;
 res.forEach((r) => { const li = document.createElement("li"); li.textContent = (r[0] ? "OK  " : "XATO  ") + r[1] + (r[0] ? "" : ": " + r[2] + " kutilgan " + r[3]); li.style.color = r[0] ? "" : "#c00"; out.append(li); });
+})();
 </script></body></html>
