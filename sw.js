@@ -1,6 +1,6 @@
 // Internet bo'lsa yangisi olinadi, bo'lmasa saqlangan nusxa ochiladi.
-const CACHE = "rito-5";
-const FILES = ["./", "index.html", "css/app.css", "js/core.js", "js/foods.js", "js/art.js", "js/app.js", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
+const CACHE = "rito-6";
+const FILES = ["./", "index.html", "css/app.css", "js/core.js", "js/foods.js", "js/art.js", "js/gate.js", "js/app.js", "shartlar.html", "manifest.webmanifest", "icons/icon-180.png", "icons/icon-192.png", "icons/icon-512.png"];
 self.addEventListener("install", (e) => e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting())));
 self.addEventListener("activate", (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith("rito-") && k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener("notificationclick", (e) => {
