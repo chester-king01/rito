@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="uz"><meta charset="utf-8"><title>Rito sinovlari</title>
+<body style="font:16px system-ui;padding:24px"><h1 id="sum"></h1><ol id="out"></ol>
+<script src="../js/core.js"></script>
+<script>
+const R = Rito, res = [];
+const eq = (n, a, b) => res.push([JSON.stringify(a) === JSON.stringify(b), n, JSON.stringify(a), JSON.stringify(b)]);
+const S = () => R.defaults();
+
+eq("oy va yil chegarasi", R.addDays("2026-12-31", 1), "2027-01-01");
+eq("kabisa yili", R.addDays("2028-02-28", 1), "2028-02-29");
+eq("oxirgi kunlar", R.lastDays("2026-03-01", 3), ["2026-02-27", "2026-02-28", "2026-03-01"]);
+eq("yarim tundan o'tgan uyqu", R.sleepMins("23:30", "07:00"), 450);
+eq("yarim tundan keyingi uyqu", R.sleepMins("00:30", "07:00"), 390);
+eq("chala uyqu", R.sleepMins("23:30", ""), null);
+{ const s = S(); s.settings.sleep = "00:30"; eq("kun yarim tundan o'tadi", R.dayBounds(s), [420, 1470]); }
+eq("davomiylik", [R.durText(90), R.durText(60), R.durText(45), R.durText(0)], ["1 soat 30 daqiqa", "1 soat", "45 daqiqa", "0 daqiqa"]);
+
+// 2026-12-22 = seshanba
+const every = [0, 1, 2, 3, 4, 5, 6];
+eq("hafta kuni", R.weekday("2026-12-22"), 2);
+eq("bugun bajarilmagan bo'lsa ham hisob saqlanadi", R.streak({ days: every, log: { "2026-12-21": 1, "2026-12-20": 1 } }, "2026-12-22"), 2);
+eq("bugun qo'shiladi", R.streak({ days: every, log: { "2026-12-22": 1, "2026-12-21": 1 } }, "2026-12-22"), 2);
+eq("o'tkazib yuborilgan kun uzadi", R.streak({ days: every, log: { "2026-12-22": 1, "2026-12-20": 1 } }, "2026-12-22"), 1);
+eq("rejasiz kun uzmaydi", R.streak({ days: [1, 5], log: { "2026-12-21": 1, "2026-12-18": 1 } }, "2026-12-22"), 2);
+eq("bo'sh odat", R.streak({ days: every, log: {} }, "2026-12-22"), 0);
+
+const g = (it, now) => R.withGaps(it, 420, 1380, now).filter((x) => x.kind === "gap").map((x) => [x.start, x.dur]);
+eq("bo'sh kun", g([], null), [[420, 960]]);
+eq("oradagi bo'sh vaqt", g([{ start: 480, dur: 60 }, { start: 600, dur: 60 }], null), [[420, 60], [540, 60], [660, 720]]);
+eq("o'tgan bo'sh vaqt yashirin", g([{ start: 480, dur: 60 }, { start: 600, dur: 60 }], 570), [[570, 30], [660, 720]]);
+eq("30 daqiqadan qisqasi yo'q", g([{ start: 420, dur: 60 }, { start: 500, dur: 880 }], null), []);
+eq("ichma-ich ishlar", g([{ start: 420, dur: 300 }, { start: 450, dur: 30 }], null), [[720, 660]]);
+eq("ustma-ust belgisi", R.withGaps([{ start: 420, dur: 60 }, { start: 450, dur: 60 }, { start: 510, dur: 60 }], 420, 1380, null).filter((x) => x.kind !== "gap").map((x) => x.clash), [false, true, false]);
+
+{ const s = S(); s.goals.push({ id: "g", title: "G", steps: [{ id: "a", title: "A" }, { id: "b", title: "B" }] });
+  R.put(s, "tasks", { id: "t", title: "A", date: "2026-12-22", stepId: "a", done: false });
+  R.setTaskDone(s, "t", true); eq("ish bosqichni belgilaydi", R.goalPct(s.goals[0]), 50);
+  R.setStepDone(s, "a", false); eq("bosqich ishni ochadi", [s.tasks[0].done, R.goalPct(s.goals[0])], [false, 0]); }
+{ const s = S(); const d = "2026-12-22";
+  R.put(s, "tasks", { title: "x", date: d, start: "09:00", dur: 30, done: true });
+  R.put(s, "tasks", { title: "vaqtsiz", date: d, start: "", done: false });
+  R.put(s, "habits", { title: "h", days: every, log: {}, time: "08:00", start: d });
+  R.put(s, "meals", { name: "Osh", date: d, slot: "Tushlik", kcal: 650, qty: 1.5, time: "13:00" });
+  eq("tartib", R.dayItems(s, d).map((x) => x.title), ["h", "x", "Osh", "vaqtsiz"]);
+  eq("natija ovqatsiz", R.dayScore(s, d), { total: 3, done: 1, pct: 33 });
+  eq("odat boshlanishidan oldin yo'q", R.dayScore(s, "2026-12-21").total, 0);
+  eq("porsiya", R.dayKcal(s, d), 975);
+  eq("o'tib ketgan", R.overdue(s, "2026-12-23").length, 1);
+  const id = s.tasks[0].id; R.remove(s, "tasks", id); eq("o'chirish izi", [s.tasks.length, !!s.deleted[id]], [1, true]);
+  eq("nusxa aylanishi", R.normalize(JSON.parse(JSON.stringify(s))), s); }
+{ let bad = 0; for (const x of [null, [], {}, { v: 2 }, "a"]) try { R.normalize(x); } catch (e) { bad++; } eq("begona fayl rad etiladi", bad, 5); }
+{ const n = R.normalize({ v: 1, settings: { wake: "zzz", kcal: "ko'p" }, habits: [{ id: "1" }, 5], tasks: "yo'q" });
+  eq("buzuq qiymatlar tuzatiladi", [n.settings.wake, n.settings.kcal, n.habits.length, n.tasks], ["07:00", 2200, 1, []]); }
+eq("apostrofsiz qidiruv", R.searchFoods([{ name: "Sho'rva" }, { name: "Osh" }], "shorva").length, 1);
+eq("o'rtacha bo'sh kunsiz", [R.avg([null, 2, 4]), R.avg([null])], [3, null]);
+
+// Birlashtirish: A va B bitta nusxadan boshlanadi, keyin alohida o'zgaradi
+const J = (x) => JSON.parse(JSON.stringify(x)), D1 = "2026-12-22", D2 = "2026-12-23";
+const at = (t, fn) => { const real = Date.now; Date.now = () => t; try { return fn(); } finally { Date.now = real; } };
+const both = (n, a, b, pick, want) => { eq(n, pick(R.merge(a, b)), want); eq(n + " (teskari)", pick(R.merge(b, a)), want); };
+{ const base = S(); at(1000, () => { R.put(base, "tasks", { id: "t", title: "eski", date: D1 }); R.put(base, "tasks", { id: "x", title: "X", date: D1 }); R.put(base, "habits", { id: "h", title: "H", days: every, log: { [D1]: 1 } }); R.put(base, "goals", { id: "g", title: "G", steps: [{ id: "a", title: "A" }, { id: "b", title: "B" }] }); });
+  const a = J(base), b = J(base);
+  at(2000, () => { R.put(a, "tasks", { id: "n1", title: "A dagi", date: D1 }); R.put(a, "tasks", { id: "t", title: "A nomi" }); R.toggleHabit(a.habits[0], D2); R.setStepDone(a, "a", true); R.setDay(a, D1, { water: 5 }); R.remove(a, "tasks", "x"); });
+  at(3000, () => { R.put(b, "tasks", { id: "n2", title: "B dagi", date: D1 }); R.put(b, "tasks", { id: "t", title: "B nomi" }); R.toggleHabit(b.habits[0], D1); R.setStepDone(b, "b", true); R.setDay(b, D1, { sleepFrom: "23:00" }); });
+  both("ikkala tomondagi yangi ishlar qoladi", a, b, (m) => m.tasks.map((t) => t.id).sort(), ["n1", "n2", "t"]);
+  both("yangiroq tahrir olinadi", a, b, (m) => R.get(m, "tasks", "t").title, "B nomi");
+  both("odat belgilari kunma-kun birlashadi", a, b, (m) => m.habits[0].log, { [D2]: 1 });
+  both("bosqichlar alohida birlashadi", a, b, (m) => R.goalPct(m.goals[0]), 100);
+  both("kun maydonlari alohida birlashadi", a, b, (m) => [m.days[D1].water, m.days[D1].sleepFrom], [5, "23:00"]);
+  both("o'chirilgan ish qaytmaydi", a, b, (m) => [!!R.get(m, "tasks", "x"), m.deleted.x], [false, 2000]);
+  at(4000, () => R.put(b, "tasks", { id: "x", title: "X yangi" }));
+  both("o'chirilgandan keyin tahrirlangani qoladi", a, b, (m) => [R.get(m, "tasks", "x").title, "x" in m.deleted], ["X yangi", false]);
+  const m = R.merge(a, b); eq("qayta birlashtirish o'zgartirmaydi", R.merge(m, b), m);
+  at(5000, () => R.setDay(a, D1, { water: 0 })); both("nolga tushirilgan suv saqlanadi", a, b, (q) => q.days[D1].water, 0);
+  at(5000, () => { a.goals[0].steps = a.goals[0].steps.filter((s) => s.id !== "a"); a.deleted.a = 5000; });
+  both("o'chirilgan bosqich qaytmaydi", a, b, (q) => q.goals[0].steps.map((s) => s.id), ["b"]); }
+{ const a = S(), b = S(); a.settings.water = 9; a.settings.u = 1; b.settings.water = 10; b.settings.u = 2;
+  both("yangiroq sozlama olinadi", a, b, (m) => m.settings.water, 10);
+  eq("sozlama vaqti saqlanib qoladi", R.normalize(J(a)).settings.u, 1); }
+
+// Eslatmalar
+{ const s = S(), T = (d, h, m) => { const x = R.parse(d); x.setHours(h, m); return x.getTime(); }, names = (f, t, l) => R.due(s, f, t, l).map((i) => i.title);
+  at(0, () => { R.put(s, "tasks", { title: "Dars", date: D1, start: "09:00", dur: 30 }); R.put(s, "tasks", { title: "Bajarilgan", date: D1, start: "09:00", done: true }); R.put(s, "tasks", { title: "Vaqtsiz", date: D1, start: "" }); R.put(s, "tasks", { title: "Tungi", date: D2, start: "00:05" }); });
+  eq("eslatma o'z vaqtida", names(T(D1, 8, 49), T(D1, 8, 50), 10), ["Dars"]);
+  eq("eslatma takrorlanmaydi", names(T(D1, 8, 50), T(D1, 8, 51), 10), []);
+  eq("boshlanish vaqtida", names(T(D1, 8, 59), T(D1, 9, 0), 0), ["Dars"]);
+  eq("yarim tundan oldin ertangi ish", names(T(D1, 23, 54), T(D1, 23, 55), 10), ["Tungi"]);
+  at(T(D1, 9, 55), () => R.put(s, "tasks", { title: "Shoshilinch", date: D1, start: "10:00" }));
+  eq("kech yozilgan ish boshlanishida eslatiladi", [names(T(D1, 9, 49), T(D1, 9, 58), 10), names(T(D1, 9, 59), T(D1, 10, 0), 10)], [[], ["Shoshilinch"]]); }
+
+const fail = res.filter((r) => !r[0]).length;
+sum.textContent = fail ? fail + " ta xato, jami " + res.length : "Hammasi o'tdi: " + res.length;
+res.forEach((r) => { const li = document.createElement("li"); li.textContent = (r[0] ? "OK  " : "XATO  ") + r[1] + (r[0] ? "" : ": " + r[2] + " kutilgan " + r[3]); li.style.color = r[0] ? "" : "#c00"; out.append(li); });
+</script></body></html>
