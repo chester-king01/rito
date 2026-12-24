@@ -1,7 +1,7 @@
 // Rito: ekranlar. Hisob-kitob core.js da.
 (function () {
   "use strict";
-  const R = window.Rito, Art = window.RitoArt, $ = (s, el) => (el || document).querySelector(s);
+  const R = window.Rito, Art = window.RitoArt, Gate = window.RitoGate, $ = (s, el) => (el || document).querySelector(s);
   let S = R.load();
   // Zumrad va mis uslubi tungi ko'rinishga mo'ljallangan: eski sozlama bir marta tungiga o'tadi
   try { if (!localStorage.getItem("rito.uslub3")) { S.settings.theme = "dark"; if (localStorage.getItem(R.KEY)) R.save(S); localStorage.setItem("rito.uslub3", "1"); } } catch (e) { /* xotira yopiq */ }
@@ -143,7 +143,7 @@
     const od = ui.date === R.today() ? R.overdue(S, ui.date) : [];
     const kcal = R.dayKcal(S, ui.date), D = R.day(S, ui.date);
     const fresh = !S.tasks.length && !S.habits.length && !S.goals.length;
-    return head(dayTitle(ui.date), R.WDL[R.weekday(ui.date)] + ", " + R.dateText(ui.date)) + weekStrip() + arc(timed) + `<div class="cols"><div>
+    const me = Gate.read().ism; return head(dayTitle(ui.date), (me ? `Salom, ${me} · ` : "") + R.WDL[R.weekday(ui.date)] + ", " + R.dateText(ui.date)) + weekStrip() + arc(timed) + `<div class="cols"><div>
       ${fresh ? `<section class="card deco">${Art.rays()}<h2>Birinchi kuningizni tuzing</h2><p class="empty">Quyidagi bo'sh vaqtni bosib ish qo'shing yoki uchta tayyor odatdan boshlang: ertalabki badantarbiya, kitob o'qish, ertangi kunni rejalash.</p><button class="btn main" data-act="starter">Tayyor odatlarni qo'shish</button></section>` : ""}
       ${od.length ? `<section class="card"><div class="head"><h2>Bajarilmay qolgan</h2><button class="btn mini" data-act="pullAll">Hammasini bugunga</button></div>${od.slice(0, 5).map((t) => `<div class="line k-task"><button class="grow" data-act="edit" data-kind="task" data-id="${esc(t.id)}">${esc(t.title)}<span>${R.dateText(t.date)}</span></button>${check("task", t.id, false, t.title + " bajarildi")}</div>`).join("")}${od.length > 5 ? `<p class="hint">Yana ${od.length - 5} ta</p>` : ""}</section>` : ""}
       <section class="card">${ttl("clock", "Kun jadvali")}${timeline(timed) || '<p class="empty">Bu kunga vaqtli ish yozilmagan.</p>'}</section></div>
@@ -342,10 +342,22 @@
       fields: [{ n: "wake", l: "Uyg'onish", t: "time", v: s.wake, req: 1, half: 1 }, { n: "sleep", l: "Uyqu", t: "time", v: s.sleep, req: 1, half: 1 }, n("kcal", "Kunlik kkal me'yori", 500, 10000), n("water", "Suv, stakan", 1, 30), n("steps", "Qadam", 100, 100000), n("sleepHours", "Uyqu, soat", 1, 16, .5),
         { n: "theme", l: "Ko'rinish", t: "select", o: [["auto", "Qurilmaga qarab"], ["light", "Yorug'"], ["dark", "Tungi"]], v: s.theme },
         { n: "remind", l: "Eslatma", t: "select", o: [[-1, "O'chirilgan"], [0, "Boshlanish vaqtida"], [5, "5 daqiqa oldin"], [10, "10 daqiqa oldin"], [15, "15 daqiqa oldin"], [30, "30 daqiqa oldin"]], v: s.remind, h: "Rito ochiq turganda ishlaydi, boshqa oynada bo'lsangiz ham. Rito yopilsa, eslatma kelmaydi." }],
-      foot: `<div style="border-top:1px solid var(--line);padding-top:16px"><h3>Zaxira nusxa</h3><p class="hint" style="margin-bottom:12px">Hamma yozuvlar faqat shu qurilmada turadi. Brauzer ma'lumotlari tozalansa, ular ham o'chadi. Vaqti-vaqti bilan nusxa oling. Ikki qurilmada ishlatsangiz, birining nusxasini ikkinchisida ochib birlashtiring.</p><div class="btns"><button type="button" class="btn" data-act="export">Nusxani yuklab olish</button><button type="button" class="btn" data-act="import">Nusxani ochish</button></div></div>`,
+      foot: `<div class="part"><h3>Profil</h3><p class="hint" id="who">${esc([Gate.read().ism, Gate.read().fam].filter(Boolean).join(" ") + ({ erkak: ", erkak", ayol: ", ayol" }[Gate.read().jins] || ""))}</p><div class="btns"><button type="button" class="btn" data-act="name">Profilni o'zgartirish</button>${Gate.canLock ? `<button type="button" class="btn" data-act="pass">${Gate.read().parol ? "Parolni o'zgartirish" : "Parol qo'yish"}</button>` : ""}</div></div><div class="part"><h3>Zaxira nusxa</h3><p class="hint" style="margin-bottom:12px">Hamma yozuvlar faqat shu qurilmada turadi. Brauzer ma'lumotlari tozalansa, ular ham o'chadi. Vaqti-vaqti bilan nusxa oling. Ikki qurilmada ishlatsangiz, birining nusxasini ikkinchisida ochib birlashtiring.</p><div class="btns"><button type="button" class="btn" data-act="export">Nusxani yuklab olish</button><button type="button" class="btn" data-act="import">Nusxani ochish</button></div></div><div class="part"><h3>Shartlar va ma'lumotlar</h3><div class="btns" style="margin-top:12px"><a class="btn" href="shartlar.html" target="_blank" rel="noopener">Oferta va maxfiylik</a><button type="button" class="btn bad" data-act="wipe">Ma'lumotlarimni o'chirish</button></div></div>`,
       save: (v) => { if (v.wake === v.sleep) return "Uyg'onish va uyqu vaqti har xil bo'lishi kerak."; ["kcal", "water", "steps", "sleepHours", "remind"].forEach((k) => { v[k] = +v[k]; }); S.settings = Object.assign({}, s, v, { u: Date.now() }); commit("Saqlandi"); if (v.remind >= 0) askNotify(); }
     });
   }
+  function nameForm() {
+    const o = Gate.read();
+    openSheet({ title: "Profilni o'zgartirish", fields: [{ n: "ism", l: "Ismingiz", v: o.ism, req: 1, x: 'maxlength="60"' }, { n: "fam", l: "Familiyangiz (ixtiyoriy)", v: o.fam, x: 'maxlength="60"' }, { n: "jins", l: "Jinsingiz", t: "select", o: [["erkak", "Erkak"], ["ayol", "Ayol"]], v: o.jins }],
+      save: (v) => { if (!v.ism) return "Ismingizni yozing."; Gate.setProfile(v.ism, v.fam, v.jins); render(); toast("Saqlandi"); } });
+  }
+  function passForm() {
+    const has = !!Gate.read().parol, p = (n, l, a) => ({ n, l, t: "password", x: `maxlength="100" autocomplete="${a}"` });
+    openSheet({ title: has ? "Parolni o'zgartirish" : "Parol qo'yish",
+      fields: [...(has ? [p("old", "Hozirgi parol", "current-password")] : []), p("next", "Yangi parol (kamida 6 belgi)", "new-password"), Object.assign(p("again", "Yangi parolni takrorlang", "new-password"), { h: (has ? "Yangi parolni bo'sh qoldirsangiz, qulf olib tashlanadi. " : "") + "Parol ilova ochilganda va 5 daqiqadan ko'p yopiq tursa so'raladi. Unutilsa, tiklab bo'lmaydi: avval zaxira nusxa oling." })],
+      save: async (v) => { if (!has && !v.next) return "Parolni yozing."; const bad = await Gate.setPass(v.old || "", v.next, v.again); if (bad) return bad; toast(v.next ? "Parol saqlandi" : "Parol olib tashlandi"); } });
+  }
+  const wipeForm = () => openSheet({ title: "Hammasini o'chirasizmi?", html: `<p>Profilingiz, parol va hamma yozuvlar shu qurilmadan butunlay o'chadi. Buni qaytarib bo'lmaydi.</p><div class="btns"><button class="btn main" data-act="close">Bekor qilish</button><button class="btn" data-act="export">Avval nusxa olish</button><button class="btn bad" data-act="wipeNow">Butunlay o'chirish</button></div>` });
   function importFile() {
     const i = document.createElement("input"); i.type = "file"; i.accept = ".json,application/json";
     i.onchange = async () => {
@@ -388,21 +400,23 @@
     },
     pickFood: (d) => { $("#f-name").value = d.name; $("#f-kcal").value = d.kcal; $("#foods").innerHTML = foodList(d.name); $("#f-qty").focus(); $("#f-qty").select(); },
     export: () => { const a = document.createElement("a"), u = URL.createObjectURL(new Blob([JSON.stringify(S)], { type: "application/json" })); a.href = u; a.download = `rito-nusxa-${R.today()}.json`; a.click(); setTimeout(() => URL.revokeObjectURL(u), 1000); toast("Nusxa yuklab olindi"); },
-    import: importFile
+    import: importFile, name: nameForm, pass: passForm, wipe: wipeForm, wipeNow: Gate.wipe
   };
   document.addEventListener("click", (e) => {
     if (e.target === sheet) { const r = sheet.getBoundingClientRect(); if (e.clientY < r.top || e.clientY > r.bottom || e.clientX < r.left || e.clientX > r.right) close(); return; }
     const b = e.target.closest("[data-act]"); if (b && A[b.dataset.act]) A[b.dataset.act](b.dataset);
   });
-  document.addEventListener("submit", (e) => {
-    e.preventDefault(); const f = e.target;
+  document.addEventListener("submit", async (e) => {
+    e.preventDefault(); const f = e.target; if (f.dataset.gate) return;
     if (f.dataset.form === "step") {
       const t = f.elements.t.value.trim(), g = R.get(S, "goals", f.dataset.id); if (!t || !g) return;
       f.elements.t.focus(); g.steps.push({ id: R.uid(), title: t, done: false }); g.u = Date.now(); commit(); return;
     }
     const v = formVals(f);
     if ("title" in v && !v.title || "name" in v && !v.name) { $(".err", sheet).textContent = "Nomini yozing."; return; }
-    const fn = submit, err = fn && fn(v);
+    const fn = submit; let err;
+    try { err = fn && fn(v); if (err instanceof Promise) err = await err; } catch (x) { err = "Saqlab bo'lmadi: qurilma xotirasi to'lgan yoki yopiq."; }
+    if (fn !== submit) return;
     if (typeof err === "string") $(".err", sheet).textContent = err; else close();
   });
   document.addEventListener("input", (e) => { if (e.target.id === "f-name" && $("#foods")) $("#foods").innerHTML = foodList(e.target.value); });
@@ -465,5 +479,6 @@
   matchMedia("(prefers-color-scheme: dark)").addEventListener("change", theme);
   if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
   if ("serviceWorker" in navigator && location.protocol.startsWith("http")) navigator.serviceWorker.register("sw.js").catch(() => {});
+  document.addEventListener("rito-ochildi", render);
   render();
 })();

@@ -142,6 +142,19 @@
     return out;
   };
 
+  /* ---------- kirish ---------- */
+  // Xato bo'lsa [maydon, matn], hammasi joyida bo'lsa null
+  R.passError = (p, again) => !p && !again ? null : p.length < 6 ? ["parol", "Parol kamida 6 belgidan iborat bo'lsin."] : p !== again ? ["parol2", "Parollar bir xil emas."] : null;
+  R.signupError = (v) => !v.ism ? ["ism", "Ismingizni yozing."] : !["erkak", "ayol"].includes(v.jins) ? ["jins", "Jinsingizni tanlang."] : R.passError(v.parol, v.parol2) || (v.rozi ? null : ["rozi", "Davom etish uchun shartlarga rozilik belgisini qo'ying."]);
+  const hex = (b) => [...new Uint8Array(b)].map((x) => x.toString(16).padStart(2, "0")).join("");
+  const stretch = async (p, salt, n) => {
+    const k = await crypto.subtle.importKey("raw", new TextEncoder().encode(p), "PBKDF2", false, ["deriveBits"]);
+    return hex(await crypto.subtle.deriveBits({ name: "PBKDF2", hash: "SHA-256", salt: new TextEncoder().encode(salt), iterations: n }, k, 256));
+  };
+  // Parolning o'zi saqlanmaydi, faqat tuz bilan hisoblangan izi
+  R.passNew = async (p, n) => { n = n || 600000; const tuz = hex(crypto.getRandomValues(new Uint8Array(16))); return { tuz, n, iz: await stretch(p, tuz, n) }; };
+  R.passOk = async (p, o) => !!o && await stretch(p, o.tuz, o.n) === o.iz;
+
   /* ---------- odatlar ---------- */
   R.habitOn = (h, date) => h.days.includes(R.weekday(date)) && (!h.start || date >= h.start);
   R.toggleHabit = (h, date) => {
